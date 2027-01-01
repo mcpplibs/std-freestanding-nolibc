@@ -75,7 +75,8 @@ supplies itself.
 
 ## Correctness over speed, deliberately
 
-These are byte-at-a-time implementations. A C library's versions are
+These are byte-at-a-time implementations; on x86-64 `memcpy` and `memset` are the
+processor's own instructions for it (0.2.1), which are both shorter and faster. A C library's versions are
 word-at-a-time and vectorised, and a project that cares should be using one. The
 audience here is a kernel or a bootloader before its own C library exists, where
 being correct and having no dependencies is the whole requirement.

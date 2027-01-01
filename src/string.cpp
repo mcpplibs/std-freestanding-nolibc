@@ -36,12 +36,38 @@ using size_type = __SIZE_TYPE__;
 
 extern "C" {
 
+#if defined(__x86_64__)
+
+// The processor has one instruction for each, which is short and, for more than a few bytes, as fast as what a C library does.
+void* memcpy(void* dst, const void* src, size_type n) {
+    void* d = dst;
+    __asm__ volatile("rep movsb" : "+D"(d), "+S"(src), "+c"(n) : : "memory");
+    return dst;
+}
+
+void* memset(void* dst, int c, size_type n) {
+    void* d = dst;
+    __asm__ volatile("rep stosb" : "+D"(d), "+c"(n) : "a"(c) : "memory");
+    return dst;
+}
+
+#else
+
 void* memcpy(void* dst, const void* src, size_type n) {
     auto* d = static_cast<unsigned char*>(dst);
     const auto* s = static_cast<const unsigned char*>(src);
     for (size_type i = 0; i < n; ++i) d[i] = s[i];
     return dst;
 }
+
+void* memset(void* dst, int c, size_type n) {
+    auto* d = static_cast<unsigned char*>(dst);
+    const auto v = static_cast<unsigned char>(c);
+    for (size_type i = 0; i < n; ++i) d[i] = v;
+    return dst;
+}
+
+#endif
 
 void* memmove(void* dst, const void* src, size_type n) {
     auto* d = static_cast<unsigned char*>(dst);
@@ -50,15 +76,8 @@ void* memmove(void* dst, const void* src, size_type n) {
     // Overlap: copy in whichever direction leaves the source intact ahead of
     // the write. This is the whole difference from memcpy and the reason
     // libc++ calls this one from every container move.
-    if (d < s) { for (size_type i = 0; i < n; ++i) d[i] = s[i]; }
-    else       { for (size_type i = n; i-- > 0;)   d[i] = s[i]; }
-    return dst;
-}
-
-void* memset(void* dst, int c, size_type n) {
-    auto* d = static_cast<unsigned char*>(dst);
-    const auto v = static_cast<unsigned char>(c);
-    for (size_type i = 0; i < n; ++i) d[i] = v;
+    if (d < s || static_cast<size_type>(d - s) >= n) return memcpy(dst, src, n);
+    for (size_type i = n; i-- > 0;) d[i] = s[i];
     return dst;
 }
 
