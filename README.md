@@ -1,6 +1,6 @@
 # std-freestanding-nolibc
 
-The C surface a freestanding C++ library still needs — **five functions and four
+The C surface a freestanding C++ library still needs — **six functions and four
 headers** — for targets that have no C library.
 
 ⭐ **Measured: with this package, 94 of the 103 headers in `std-freestanding`
@@ -21,7 +21,7 @@ std-freestanding = { version = "0.4.0", features = ["nolibc"] }
 ```
 
 A project that uses no C++ standard library at all can depend on it directly,
-for the five functions alone:
+for the six functions alone:
 
 ```toml
 [dependencies]
@@ -56,7 +56,7 @@ sysroot = ""
 `mcpp new <name> --template riscv-virt-rt:nolibc` produces a project already in
 that arrangement.
 
-## Why these five
+## Why these six
 
 Four of them are an obligation rather than a convenience. [intro.compliance]
 has a freestanding implementation provide `memcpy`, `memmove`, `memset` and
@@ -64,8 +64,9 @@ has a freestanding implementation provide `memcpy`, `memmove`, `memset` and
 initialisation and comparison onto them — a translation unit that names none of
 them can still require them.
 
-`strlen` is the one genuine library call, reached from constructing a
-`std::string_view` out of a character pointer.
+`strlen` and `memchr` are library calls: the first is reached from constructing a
+`std::string_view` out of a character pointer, the second (0.2.1) from looking for
+one character in a string, as `std::string::find` does.
 
 Measured on `riscv64-none-elf`: a translation unit using `array`,
 `ranges::sort`, `optional`, `atomic`, `span`, `string_view` and `to_chars`
@@ -74,7 +75,8 @@ supplies itself.
 
 ## Correctness over speed, deliberately
 
-These are byte-at-a-time implementations. A C library's versions are
+These are byte-at-a-time implementations; on x86-64 `memcpy` and `memset` are the
+processor's own instructions for it (0.2.1), which are both shorter and faster. A C library's versions are
 word-at-a-time and vectorised, and a project that cares should be using one. The
 audience here is a kernel or a bootloader before its own C library exists, where
 being correct and having no dependencies is the whole requirement.
