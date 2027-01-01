@@ -1,4 +1,4 @@
-# The five C functions a freestanding C++ translation unit still reaches for,
+# The six C functions a freestanding C++ translation unit still reaches for,
 # for targets that have no C library to supply them.
 #
 # ⚠️ FOR THE ZERO-LIBC TIER ONLY, AND THE FAILURE MODE IS SILENT.
@@ -23,17 +23,18 @@
 #   [target.riscv64-none-elf]
 #   sysroot = ""
 #
-# Four of the five are an obligation rather than a convenience: [intro.compliance]
+# Four of the six are an obligation rather than a convenience: [intro.compliance]
 # has a freestanding implementation provide memcpy, memmove, memset and memcmp
 # because the compiler lowers structure assignment, array initialisation and
 # comparison onto them, so a translation unit that names none of them can still
-# require them. `strlen` is the one genuine library call, reached from building
-# a `string_view` out of a character pointer.
+# require them. `strlen` and `memchr` are library calls: the first is reached from
+# building a `string_view` out of a character pointer, the second from looking for
+# one character in a string (0.2.1).
 [package]
 namespace   = "mcpplibs"
 name        = "std-freestanding-nolibc"
-version     = "0.2.0"
-description = "The C surface a freestanding C++ library still needs — five functions and four headers — for targets with no C library"
+version     = "0.2.1"
+description = "The C surface a freestanding C++ library still needs — six functions and four headers — for targets with no C library"
 license     = "Apache-2.0"
 authors     = ["mcpplibs"]
 repo        = "https://github.com/mcpplibs/std-freestanding-nolibc"
@@ -46,7 +47,7 @@ repo        = "https://github.com/mcpplibs/std-freestanding-nolibc"
 # ⚠️ `-fno-builtin` is load-bearing. Without it a compiler is entitled to
 # recognise the body of `memcpy` as a memcpy and replace it with a call to
 # itself, and the result is an infinite recursion that appears only under
-# optimisation. This is a known hazard of writing these five in C or C++ and is
+# optimisation. This is a known hazard of writing these in C or C++ and is
 # why every C library builds them with the same flag.
 flags = [
   { glob = "src/**", cxxflags = ["-fno-exceptions", "-fno-rtti", "-fno-builtin"] },

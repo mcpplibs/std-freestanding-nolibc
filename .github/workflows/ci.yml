@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    name: the five functions compile and are exported
+    name: the six functions compile and are exported
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -63,17 +63,17 @@ jobs:
 
       # ⚠️ Exported under their C names, which is what the compiler emits calls
       # to. A C++ mangled definition would compile and satisfy nothing.
-      - name: memcpy, memmove, memset, memcmp and strlen are exported
+      - name: memcpy, memmove, memset, memcmp, memchr and strlen are exported
         run: |
           set -euo pipefail
           NM=$(ls -d "$HOME"/.mcpp/registry/data/xpkgs/xim-x-llvm/*/bin/llvm-nm | head -1)
           OBJ=$(find target -name "string*.o" | head -1)
           test -n "$OBJ" || { echo "no object produced"; exit 1; }
-          for s in memcpy memmove memset memcmp strlen; do
+          for s in memcpy memmove memset memcmp memchr strlen; do
             "$NM" --defined-only "$OBJ" | grep -qE " T $s\$" || {
               "$NM" --defined-only "$OBJ"; echo "missing: $s"; exit 1; }
           done
-          echo "all five exported"
+          echo "all six exported"
 
   # ---------------------------------------------------------------------------
   # The cross-compilation is performed FROM three systems, not only from Linux.

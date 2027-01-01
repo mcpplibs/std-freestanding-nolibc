@@ -21,7 +21,7 @@
 //   memmove, memset and memcmp, because the compiler lowers structure
 //   assignment, array initialisation and comparison onto them.
 //
-// So four of the five are an ABI obligation rather than a library convenience,
+// So four of the six are an ABI obligation rather than a library convenience,
 // and `strlen` is the one genuine C library call — reached from constructing a
 // `string_view` out of a character pointer.
 //
@@ -68,6 +68,15 @@ int memcmp(const void* a, const void* b, size_type n) {
     for (size_type i = 0; i < n; ++i)
         if (x[i] != y[i]) return x[i] < y[i] ? -1 : 1;
     return 0;
+}
+
+// Reached from std::string's `find' of one character, which libc++ gives to the C library.
+void* memchr(const void* at, int c, size_type n) {
+    const auto* x = static_cast<const unsigned char*>(at);
+    const auto v = static_cast<unsigned char>(c);
+    for (size_type i = 0; i < n; ++i)
+        if (x[i] == v) return const_cast<unsigned char*>(x + i);
+    return nullptr;
 }
 
 size_type strlen(const char* s) {
